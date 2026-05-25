@@ -1,0 +1,96 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile with balance, favorites, notifications, and stats",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "balance": { "type": "number" },
+        "role": { "type": "string" },
+        "favorites": { "type": "array" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["uid", "email", "balance", "role", "favorites", "createdAt"]
+    },
+    "Bet": {
+      "title": "Bet",
+      "description": "A single bet slip created by a user",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "matchId": { "type": "string" },
+        "homeTeam": { "type": "string" },
+        "awayTeam": { "type": "string" },
+        "betType": { "type": "string" },
+        "amount": { "type": "number" },
+        "odds": { "type": "number" },
+        "potentialPayout": { "type": "number" },
+        "status": { "type": "string" },
+        "scoreAtPlacing": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "userId", "matchId", "homeTeam", "awayTeam", "betType", "amount", "odds", "potentialPayout", "status", "createdAt"]
+    },
+    "FootballMatch": {
+      "title": "FootballMatch",
+      "description": "A structured football match with team profiles and synchronized real-time odds",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "competition": { "type": "object" },
+        "homeTeam": { "type": "object" },
+        "awayTeam": { "type": "object" },
+        "score": { "type": "object" },
+        "status": { "type": "string" },
+        "date": { "type": "string" },
+        "odds": { "type": "object" },
+        "minute": { "type": "number" }
+      },
+      "required": ["id", "competition", "homeTeam", "awayTeam", "status", "date"]
+    },
+    "TeamEntity": {
+      "title": "TeamEntity",
+      "description": "Information about a football club including its name, TLA, and badge",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "crest": { "type": "string" }
+      },
+      "required": ["id", "name", "crest"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Collection of user preferences and attributes"
+    },
+    "bets/{betId}": {
+      "schema": "Bet",
+      "description": "Wagers placed by users on sporting fixtures"
+    },
+    "matches/{matchId}": {
+      "schema": "FootballMatch",
+      "description": "Primary league and upcoming fixtures"
+    },
+    "live/{liveId}": {
+      "schema": "FootballMatch",
+      "description": "Real-time in-play soccer matches"
+    },
+    "odds/{oddId}": {
+      "schema": "object",
+      "description": "Raw or matched betting prices from The Odds API"
+    },
+    "teams/{teamId}": {
+      "schema": "TeamEntity",
+      "description": "Database of soccer teams with official metadata and emblem badges"
+    },
+    "standings/{standingId}": {
+      "schema": "object",
+      "description": "League tables and standings arrays"
+    }
+  }
+}

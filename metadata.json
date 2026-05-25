@@ -1,0 +1,6 @@
+{
+  "name": "PH Bet",
+  "description": "Plataforma premium e profissional de apostas esportivas e estatísticas de futebol em tempo real com simulações integradas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,106 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isSignedIn() && 
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Profile Rules & Validation
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'balance', 'role', 'favorites', 'createdAt'])
+        && data.keys().size() == 6
+        && data.uid == request.auth.uid
+        && data.email is string
+        && data.balance is number
+        && data.balance >= 0
+        && data.role is string
+        && (data.role == 'user' || data.role == 'admin')
+        && data.favorites is list
+        && data.favorites.size() <= 100;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) && isValidUserProfile(request.resource.data) && request.resource.data.role == 'user';
+      allow update: if isOwner(userId) && isValidUserProfile(request.resource.data)
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['favorites', 'balance']);
+      allow delete: if false;
+    }
+
+    // Bet Slip Rules & Validation
+    function isValidBet(data) {
+      return data.keys().hasAll(['id', 'userId', 'matchId', 'homeTeam', 'awayTeam', 'betType', 'amount', 'odds', 'potentialPayout', 'status', 'createdAt'])
+        && data.keys().size() == 11
+        && data.userId == request.auth.uid
+        && data.id is string
+        && data.matchId is string
+        && data.homeTeam is string
+        && data.awayTeam is string
+        && data.betType is string
+        && (data.betType == 'home' || data.betType == 'draw' || data.betType == 'away')
+        && data.amount is number
+        && data.amount > 0
+        && data.odds is number
+        && data.odds > 0
+        && data.potentialPayout is number
+        && data.status is string
+        && (data.status == 'pending' || data.status == 'won' || data.status == 'lost');
+    }
+
+    match /bets/{betId} {
+      allow get: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidBet(request.resource.data) && request.resource.data.userId == request.auth.uid && request.resource.data.status == 'pending';
+      allow update: if isSignedIn() && (isAdmin() || (resource.data.userId == request.auth.uid && request.resource.data.status != 'pending'));
+      allow delete: if isAdmin();
+    }
+
+    // Sports DB and The Odds API sync collections rules
+    match /matches/{matchId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    match /live/{liveId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    match /odds/{oddId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    match /teams/{teamId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    match /standings/{standingId} {
+      allow read: if true;
+      allow write: if true;
+    }
+  }
+}
